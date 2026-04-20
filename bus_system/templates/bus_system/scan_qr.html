@@ -1,0 +1,136 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Scan QR — CampusBus{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6 col-md-8">
+
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Scan Student QR</h1>
+        <p class="page-subtitle">Verify student bus pass before boarding</p>
+      </div>
+      <a href="{% url 'driver_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back
+      </a>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <!-- Scanner -->
+        <div id="scanner-container" class="text-center mb-4">
+          <div style="border:2px dashed #2563eb;border-radius:14px;overflow:hidden;background:#f8fafc;min-height:240px;display:flex;align-items:center;justify-content:center"
+               id="scanner-placeholder">
+            <div class="text-muted">
+              <i class="bi bi-qr-code-scan fs-1 d-block mb-2"></i>
+              <span class="small">Camera preview will appear here</span>
+            </div>
+          </div>
+          <video id="qr-video" width="100%" style="border-radius:14px;display:none"></video>
+        </div>
+
+        <!-- Result -->
+        <div id="result-container" class="d-none mb-4">
+          <div id="valid-result" class="alert alert-success d-none d-flex align-items-center gap-3" style="border-radius:12px">
+            <i class="bi bi-check-circle-fill fs-3"></i>
+            <div>
+              <div class="fw-bold fs-5">Valid Pass</div>
+              <div id="student-name" class="fw-semibold"></div>
+              <div id="route-info" class="small opacity-75"></div>
+            </div>
+          </div>
+          <div id="invalid-result" class="alert alert-danger d-none d-flex align-items-center gap-3" style="border-radius:12px">
+            <i class="bi bi-x-circle-fill fs-3"></i>
+            <div>
+              <div class="fw-bold fs-5">Invalid Pass</div>
+              <div class="small">This QR code is not valid for boarding on your route.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="d-grid gap-2">
+          <button id="start-scanner" class="btn btn-primary py-2 fw-semibold">
+            <i class="bi bi-camera me-2"></i>Start Scanner
+          </button>
+          <button id="stop-scanner" class="btn btn-outline-danger py-2 d-none">
+            <i class="bi bi-x-circle me-2"></i>Stop Scanner
+          </button>
+          <button id="scan-again" class="btn btn-outline-primary py-2 d-none">
+            <i class="bi bi-arrow-clockwise me-2"></i>Scan Another
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'bus_system/js/qr-scanner.min.js' %}" type="module"></script>
+<script type="module">
+  import QrScanner from "{% static 'bus_system/js/qr-scanner.min.js' %}";
+
+  const video = document.getElementById('qr-video');
+  const placeholder = document.getElementById('scanner-placeholder');
+  let scanning = false;
+
+  const qrScanner = new QrScanner(video, result => {
+    if (scanning) {
+      scanning = false;
+      qrScanner.pause();
+      verifyQR(result.data || result);
+    }
+  }, { highlightScanRegion: true, highlightCodeOutline: true });
+
+  function verifyQR(data) {
+    fetch("{% url 'scan_qr' %}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': '{{ csrf_token }}' },
+      body: `qr_data=${encodeURIComponent(data)}`
+    })
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('result-container').classList.remove('d-none');
+      if (d.valid) {
+        document.getElementById('student-name').textContent = d.name;
+        document.getElementById('route-info').textContent = 'Route: ' + d.route;
+        document.getElementById('valid-result').classList.remove('d-none');
+        document.getElementById('invalid-result').classList.add('d-none');
+      } else {
+        document.getElementById('valid-result').classList.add('d-none');
+        document.getElementById('invalid-result').classList.remove('d-none');
+      }
+      document.getElementById('stop-scanner').classList.add('d-none');
+      document.getElementById('scan-again').classList.remove('d-none');
+    });
+  }
+
+  document.getElementById('start-scanner').addEventListener('click', () => {
+    placeholder.style.display = 'none';
+    video.style.display = 'block';
+    qrScanner.start();
+    scanning = true;
+    document.getElementById('start-scanner').classList.add('d-none');
+    document.getElementById('stop-scanner').classList.remove('d-none');
+    document.getElementById('result-container').classList.add('d-none');
+    document.getElementById('scan-again').classList.add('d-none');
+  });
+
+  document.getElementById('stop-scanner').addEventListener('click', () => {
+    qrScanner.stop();
+    video.style.display = 'none';
+    placeholder.style.display = 'flex';
+    document.getElementById('start-scanner').classList.remove('d-none');
+    document.getElementById('stop-scanner').classList.add('d-none');
+  });
+
+  document.getElementById('scan-again').addEventListener('click', () => {
+    scanning = true;
+    qrScanner.start();
+    document.getElementById('result-container').classList.add('d-none');
+    document.getElementById('stop-scanner').classList.remove('d-none');
+    document.getElementById('scan-again').classList.add('d-none');
+  });
+</script>
+{% endblock %}

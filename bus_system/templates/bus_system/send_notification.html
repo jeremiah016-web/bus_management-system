@@ -1,0 +1,90 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Send Notification — CampusBus{% endblock %}
+
+{% block body %}
+<!-- Sidebar (reuse admin sidebar) -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <img src="https://ui-avatars.com/api/?name={{ request.user.get_full_name|default:request.user.username }}&background=dc2626&color=fff&size=72&rounded=true"
+         class="sidebar-avatar" alt="Avatar">
+    <div class="sidebar-username">{{ request.user.get_full_name|default:request.user.username }}</div>
+    <span class="badge bg-danger role-badge">Administrator</span>
+  </div>
+  <div class="sidebar-nav">
+    <div class="sidebar-section-label">Management</div>
+    <a class="nav-link" href="{% url 'admin_dashboard' %}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+    <a class="nav-link active" href="{% url 'send_notification' %}"><i class="bi bi-megaphone"></i> Send Notification</a>
+    <a class="nav-link" href="{% url 'notification_history' %}"><i class="bi bi-clock-history"></i> History</a>
+    <div class="sidebar-section-label mt-2">System</div>
+    <a class="nav-link" href="/admin/"><i class="bi bi-gear"></i> Django Admin</a>
+    <a class="nav-link" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+  </div>
+</div>
+
+<div class="main-content">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Send Notification</h1>
+      <p class="page-subtitle">Broadcast a message to all students and drivers</p>
+    </div>
+    <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+  </div>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="card shadow-sm">
+        <div class="card-header colored">
+          <i class="bi bi-megaphone me-2"></i>Broadcast Message
+        </div>
+        <div class="card-body p-4">
+          {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} py-2 small alert-dismissible fade show">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+          {% endif %}
+
+          <form method="post">
+            {% csrf_token %}
+
+            <div class="mb-4">
+              <label class="form-label fw-500">Message <span class="text-danger">*</span></label>
+              <textarea name="message" class="form-control" rows="5"
+                        placeholder="Type your notification message here..." required
+                        style="border-radius:10px;resize:vertical"></textarea>
+              <div class="form-text">This message will be sent to all students and drivers.</div>
+            </div>
+
+            <div class="p-3 rounded-3 mb-4" style="background:#f8fafc;border:1px solid #e2e8f0">
+              <div class="fw-semibold small mb-2"><i class="bi bi-people me-1 text-primary"></i>Recipients</div>
+              <div class="d-flex gap-3 flex-wrap">
+                <span class="badge bg-primary-subtle text-primary px-3 py-2">
+                  <i class="bi bi-mortarboard me-1"></i>All Students
+                </span>
+                <span class="badge bg-warning-subtle text-warning px-3 py-2">
+                  <i class="bi bi-truck me-1"></i>All Drivers
+                </span>
+              </div>
+            </div>
+
+            <div class="d-flex gap-3">
+              <button type="submit" class="btn btn-danger px-4 py-2 fw-semibold">
+                <i class="bi bi-send me-2"></i>Send Notification
+              </button>
+              <a href="{% url 'notification_history' %}" class="btn btn-outline-secondary px-4 py-2">
+                <i class="bi bi-clock-history me-2"></i>View History
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

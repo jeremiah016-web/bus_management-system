@@ -1,0 +1,102 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Select Route — CampusBus{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Select Bus Route</h1>
+        <p class="page-subtitle">Choose the route that best fits your commute</p>
+      </div>
+      <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back
+      </a>
+    </div>
+
+    {% if current_route %}
+    <div class="alert alert-success d-flex align-items-center gap-3 mb-4" style="border-radius:12px">
+      <i class="bi bi-check-circle-fill fs-4"></i>
+      <div>
+        <div class="fw-semibold">Currently on: {{ current_route.route_name }}</div>
+        <div class="small">{{ current_route.start_point }} → {{ current_route.end_point }} | Departs {{ current_route.departure_time }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="row g-3 mb-4">
+        {% for route in routes %}
+        <div class="col-12">
+          <label class="card w-100 border-2 {% if current_route.id == route.id %}border-success{% else %}border-light{% endif %} cursor-pointer"
+                 style="border-radius:14px;cursor:pointer;transition:all .2s"
+                 onmouseover="this.style.borderColor='#2563eb'" onmouseout="this.style.borderColor='{% if current_route.id == route.id %}#16a34a{% else %}#e2e8f0{% endif %}'">
+            <div class="card-body p-4">
+              <div class="d-flex align-items-start gap-3">
+                <input class="form-check-input mt-1 flex-shrink-0" type="radio"
+                       name="route_id" value="{{ route.id }}"
+                       {% if current_route.id == route.id %}checked{% endif %}
+                       style="width:20px;height:20px">
+                <div class="flex-grow-1">
+                  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <h5 class="fw-bold mb-1">{{ route.route_name }}</h5>
+                    <span class="badge {% if current_route.id == route.id %}bg-success{% else %}bg-primary{% endif %} px-3">
+                      ₹{{ route.fare }}
+                    </span>
+                  </div>
+                  <div class="row g-2 mt-1">
+                    <div class="col-sm-6">
+                      <div class="d-flex align-items-center gap-2 small text-muted">
+                        <i class="bi bi-geo-alt text-success"></i>
+                        <span>From: <strong class="text-dark">{{ route.start_point }}</strong></span>
+                      </div>
+                    </div>
+                    <div class="col-sm-6">
+                      <div class="d-flex align-items-center gap-2 small text-muted">
+                        <i class="bi bi-geo-alt-fill text-danger"></i>
+                        <span>To: <strong class="text-dark">{{ route.end_point }}</strong></span>
+                      </div>
+                    </div>
+                    <div class="col-sm-6">
+                      <div class="d-flex align-items-center gap-2 small text-muted">
+                        <i class="bi bi-clock text-primary"></i>
+                        <span>{{ route.departure_time }} – {{ route.arrival_time }}</span>
+                      </div>
+                    </div>
+                    <div class="col-sm-6">
+                      <div class="d-flex align-items-center gap-2 small text-muted">
+                        <i class="bi bi-pin-map text-warning"></i>
+                        <span>{{ route.stops }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </label>
+        </div>
+        {% empty %}
+        <div class="col-12">
+          <div class="empty-state">
+            <i class="bi bi-signpost text-muted"></i>
+            <p>No routes available at the moment. Contact admin.</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if routes %}
+      <div class="d-grid">
+        <button type="submit" class="btn btn-success btn-lg py-3 fw-semibold" style="border-radius:12px">
+          <i class="bi bi-check2-circle me-2"></i>Confirm Route Selection
+        </button>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

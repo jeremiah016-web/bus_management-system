@@ -1,0 +1,211 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Live Bus Tracking — CampusBus{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  #tracking-map { height: 420px; border-radius: 0 0 14px 14px; }
+  .pulse-dot {
+    width: 14px; height: 14px;
+    background: #16a34a;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 0 rgba(22,163,74,.6);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(22,163,74,.6); }
+    70%  { box-shadow: 0 0 0 10px rgba(22,163,74,0); }
+    100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Live Bus Tracking</h1>
+        <p class="page-subtitle">
+          {% if student.selected_route %}
+            Tracking: <strong>{{ student.selected_route.route_name }}</strong>
+          {% else %}
+            No route selected
+          {% endif %}
+        </p>
+      </div>
+      <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back
+      </a>
+    </div>
+
+    {% if not student.selected_route %}
+    <div class="alert alert-warning d-flex align-items-center gap-3" style="border-radius:12px">
+      <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+      <div>
+        You haven't selected a bus route yet.
+        <a href="{% url 'select_route' %}" class="fw-semibold">Select a route</a> to track your bus.
+      </div>
+    </div>
+    {% else %}
+
+    <!-- Status bar -->
+    <div class="card mb-3">
+      <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="pulse-dot" id="status-dot" style="background:#94a3b8;animation:none"></div>
+          <div>
+            <div class="fw-semibold" id="status-text">Waiting for bus location...</div>
+            <div class="text-muted small" id="status-sub">Updates every 10 seconds</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <div class="text-end">
+            <div class="small text-muted">Last updated</div>
+            <div class="fw-semibold small" id="last-updated">—</div>
+          </div>
+          <button class="btn btn-outline-primary btn-sm" onclick="fetchLocation()">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Map -->
+    <div class="card mb-4">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-map me-2 text-primary"></i>Bus Location</span>
+        <span class="badge bg-primary-subtle text-primary" id="route-badge">{{ student.selected_route.route_name }}</span>
+      </div>
+      <div id="tracking-map"></div>
+    </div>
+
+    <!-- Route info -->
+    <div class="card">
+      <div class="card-header"><i class="bi bi-signpost-split me-2 text-success"></i>Your Route Details</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-sm-6 col-md-3">
+            <div class="small text-muted">From</div>
+            <div class="fw-semibold">{{ student.selected_route.start_point }}</div>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <div class="small text-muted">To</div>
+            <div class="fw-semibold">{{ student.selected_route.end_point }}</div>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <div class="small text-muted">Departure</div>
+            <div class="fw-semibold">{{ student.selected_route.departure_time }}</div>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <div class="small text-muted">Fare</div>
+            <div class="fw-semibold text-success">₹{{ student.selected_route.fare }}</div>
+          </div>
+          <div class="col-12">
+            <div class="small text-muted mb-1">Stops</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for stop in student.selected_route.stops.split %}
+              <span class="badge bg-light text-dark border">{{ stop }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% endif %}
+  </div>
+</div>
+
+{% if student.selected_route %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const map = L.map('tracking-map').setView([20.5937, 78.9629], 5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(map);
+
+  let busMarker = null;
+  let studentMarker = null;
+
+  // Custom bus icon
+  const busIcon = L.divIcon({
+    className: '',
+    html: `<div style="background:#2563eb;width:42px;height:42px;border-radius:50%;border:3px solid #fff;
+                box-shadow:0 3px 12px rgba(37,99,235,.4);display:flex;align-items:center;justify-content:center">
+             <i class="bi bi-bus-front-fill" style="color:#fff;font-size:18px"></i>
+           </div>`,
+    iconSize: [42, 42],
+    iconAnchor: [21, 21],
+    popupAnchor: [0, -24]
+  });
+
+  const studentIcon = L.divIcon({
+    className: '',
+    html: `<div style="background:#16a34a;width:32px;height:32px;border-radius:50%;border:3px solid #fff;
+                box-shadow:0 2px 8px rgba(22,163,74,.4);display:flex;align-items:center;justify-content:center">
+             <i class="bi bi-person-fill" style="color:#fff;font-size:14px"></i>
+           </div>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+    popupAnchor: [0, -18]
+  });
+
+  function fetchLocation() {
+    fetch('{% url "get_bus_location" %}')
+      .then(r => r.json())
+      .then(data => {
+        if (data.found) {
+          const lat = data.lat, lng = data.lng;
+
+          if (busMarker) {
+            busMarker.setLatLng([lat, lng]);
+          } else {
+            busMarker = L.marker([lat, lng], { icon: busIcon })
+              .addTo(map)
+              .bindPopup(`<b>${data.route}</b><br>Driver: ${data.driver}<br>Updated: ${data.timestamp}`);
+            map.setView([lat, lng], 15);
+          }
+          busMarker.getPopup().setContent(
+            `<b>${data.route}</b><br>Driver: ${data.driver}<br>Updated: ${data.timestamp}`
+          );
+
+          // Update status
+          document.getElementById('status-dot').style.background = '#16a34a';
+          document.getElementById('status-dot').style.animation = '';
+          document.getElementById('status-text').textContent = 'Bus is live';
+          document.getElementById('status-sub').textContent = `Driver: ${data.driver}`;
+          document.getElementById('last-updated').textContent = data.timestamp;
+        } else {
+          document.getElementById('status-dot').style.background = '#f59e0b';
+          document.getElementById('status-dot').style.animation = 'none';
+          document.getElementById('status-text').textContent = 'Bus not sharing location yet';
+          document.getElementById('status-sub').textContent = data.message || 'Waiting for driver to start sharing';
+          document.getElementById('last-updated').textContent = '—';
+        }
+      })
+      .catch(() => {
+        document.getElementById('status-text').textContent = 'Connection error';
+      });
+  }
+
+  // Try to show student's own location
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+      studentMarker = L.marker([lat, lng], { icon: studentIcon })
+        .addTo(map)
+        .bindPopup('Your location');
+    });
+  }
+
+  // Fetch immediately then every 10 seconds
+  fetchLocation();
+  setInterval(fetchLocation, 10000);
+</script>
+{% endif %}
+{% endblock %}

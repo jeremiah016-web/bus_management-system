@@ -1,0 +1,100 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Payment — CampusBus{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-5 col-md-7">
+
+    <div class="page-header justify-content-center text-center d-block mb-4">
+      <h1 class="page-title">Complete Payment</h1>
+      <p class="page-subtitle">Secure payment powered by Razorpay</p>
+    </div>
+
+    <div class="card shadow-sm mb-3" style="border-radius:16px">
+      <div class="card-body p-4">
+        <!-- Summary -->
+        <div class="d-flex align-items-center gap-3 p-3 mb-4 rounded-3" style="background:#eff6ff">
+          <div style="width:48px;height:48px;background:#2563eb;border-radius:12px;display:flex;align-items:center;justify-content:center">
+            <i class="bi bi-bus-front-fill text-white fs-5"></i>
+          </div>
+          <div>
+            <div class="fw-semibold">College Bus Service</div>
+            <div class="text-muted small">Monthly Pass Fee</div>
+          </div>
+          <div class="ms-auto text-end">
+            <div class="fw-bold fs-5 text-primary">₹150.00</div>
+            <div class="text-muted small">One-time</div>
+          </div>
+        </div>
+
+        <hr class="my-3">
+
+        <div class="d-flex justify-content-between small mb-1">
+          <span class="text-muted">Subtotal</span><span>₹150.00</span>
+        </div>
+        <div class="d-flex justify-content-between small mb-3">
+          <span class="text-muted">Processing fee</span><span class="text-success">Free</span>
+        </div>
+        <div class="d-flex justify-content-between fw-bold">
+          <span>Total</span><span class="text-primary">₹150.00</span>
+        </div>
+
+        <button id="pay-btn" class="btn btn-primary w-100 py-3 mt-4 fw-semibold" style="border-radius:12px">
+          <i class="bi bi-lock-fill me-2"></i>Pay ₹150.00 Securely
+        </button>
+
+        <div class="text-center mt-3">
+          <div class="d-flex align-items-center justify-content-center gap-2 text-muted small">
+            <i class="bi bi-shield-check text-success"></i>
+            256-bit SSL encrypted · Powered by Razorpay
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center">
+      <a href="{% url 'student_dashboard' %}" class="text-muted small">
+        <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+      </a>
+    </div>
+  </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  var options = {
+    key: "{{ key_id }}",
+    amount: "{{ payment.amount }}",
+    currency: "INR",
+    order_id: "{{ payment.id }}",
+    name: "CampusBus",
+    description: "Monthly Bus Pass",
+    handler: function(response) {
+      window.location.href = "{% url 'payment_success' %}?payment_id=" + response.razorpay_payment_id;
+    },
+    prefill: {
+      name: "{{ request.user.get_full_name }}",
+      email: "{{ request.user.email }}"
+    },
+    theme: { color: "#2563eb" },
+    modal: {
+      ondismiss: function() {
+        document.getElementById('pay-btn').disabled = false;
+        document.getElementById('pay-btn').innerHTML = '<i class="bi bi-lock-fill me-2"></i>Pay ₹150.00 Securely';
+      }
+    }
+  };
+  var rzp = new Razorpay(options);
+
+  document.getElementById('pay-btn').addEventListener('click', function() {
+    this.disabled = true;
+    this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Opening payment...';
+    rzp.open();
+  });
+
+  // Auto-open on load
+  window.addEventListener('load', function() { rzp.open(); });
+</script>
+{% endblock %}

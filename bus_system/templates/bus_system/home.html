@@ -1,0 +1,190 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}CampusBus — Smart College Transportation{% endblock %}
+
+{% block body %}
+
+<!-- ── Hero ──────────────────────────────────────────────── -->
+<section class="hero-section text-white">
+  <div class="container position-relative" style="z-index:1">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="badge bg-white text-primary fw-semibold mb-3 px-3 py-2" style="border-radius:20px;font-size:.8rem">
+          <i class="bi bi-lightning-charge-fill me-1"></i> Smart Campus Transport
+        </span>
+        <h1 class="display-4 fw-bold mb-3 lh-sm">College Bus<br>Management System</h1>
+        <p class="lead mb-4 opacity-90">Efficient, reliable, and smart transportation for your campus. Track buses live, pay online, and board with a QR code.</p>
+        <div class="d-flex flex-wrap gap-3">
+          {% if not user.is_authenticated %}
+          <a href="{% url 'student_register' %}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius:10px;color:#1e3a8a">
+            <i class="bi bi-person-plus me-2"></i>Register as Student
+          </a>
+          <a href="{% url 'login' %}" class="btn btn-outline-light btn-lg px-4" style="border-radius:10px">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Login
+          </a>
+          {% else %}
+          <a href="{% url 'redirect_after_login' %}" class="btn btn-light btn-lg px-4 fw-semibold" style="border-radius:10px;color:#1e3a8a">
+            <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
+          </a>
+          {% endif %}
+        </div>
+        <div class="d-flex gap-4 mt-4 pt-2">
+          <div><div class="fw-bold fs-5">1,200+</div><div class="opacity-75 small">Students</div></div>
+          <div class="border-start border-white border-opacity-25 ps-4"><div class="fw-bold fs-5">24</div><div class="opacity-75 small">Active Drivers</div></div>
+          <div class="border-start border-white border-opacity-25 ps-4"><div class="fw-bold fs-5">12</div><div class="opacity-75 small">Routes</div></div>
+        </div>
+      </div>
+      <div class="col-lg-6 text-center">
+        <img src="{% static 'bus_system/images/ncc77.avif' %}" alt="Campus Bus"
+             class="img-fluid" style="border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:380px;object-fit:cover">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ───────────────────────────────────────────── -->
+<section class="py-5 bg-white">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold">Why Choose CampusBus?</h2>
+      <p class="text-muted">Everything you need for hassle-free campus commuting</p>
+    </div>
+    <div class="row g-4">
+      {% for icon, color, title, desc in features %}
+      <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-1" style="border-radius:16px;transition:transform .25s">
+          <div class="card-body text-center p-4">
+            <div class="feature-icon mb-3" style="background:{{ color }}1a">
+              <i class="bi bi-{{ icon }}" style="color:{{ color }}"></i>
+            </div>
+            <h5 class="fw-bold">{{ title }}</h5>
+            <p class="text-muted small mb-0">{{ desc }}</p>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <!-- Static fallback -->
+      <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-1" style="border-radius:16px">
+          <div class="card-body text-center p-4">
+            <div class="feature-icon mb-3" style="background:#2563eb1a">
+              <i class="bi bi-qr-code" style="color:#2563eb"></i>
+            </div>
+            <h5 class="fw-bold">Digital Bus Pass</h5>
+            <p class="text-muted small mb-0">QR code based boarding for secure, contactless access to your bus.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-1" style="border-radius:16px">
+          <div class="card-body text-center p-4">
+            <div class="feature-icon mb-3" style="background:#16a34a1a">
+              <i class="bi bi-geo-alt" style="color:#16a34a"></i>
+            </div>
+            <h5 class="fw-bold">Real-Time Tracking</h5>
+            <p class="text-muted small mb-0">Live bus locations and estimated arrival times right on your phone.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-1" style="border-radius:16px">
+          <div class="card-body text-center p-4">
+            <div class="feature-icon mb-3" style="background:#d974061a">
+              <i class="bi bi-bell" style="color:#d97406"></i>
+            </div>
+            <h5 class="fw-bold">Instant Alerts</h5>
+            <p class="text-muted small mb-0">Get notified about route changes, delays, and important updates instantly.</p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── How It Works ───────────────────────────────────────── -->
+<section class="py-5" style="background:#f8fafc">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold">How It Works</h2>
+      <p class="text-muted">Get started in four simple steps</p>
+    </div>
+    <div class="row g-4 justify-content-center">
+      {% for num, icon, title, desc in steps %}
+      <div class="col-lg-3 col-md-6 text-center">
+        <div class="step-number bg-primary text-white mb-3">{{ num }}</div>
+        <div class="mb-2"><i class="bi bi-{{ icon }} fs-3 text-primary"></i></div>
+        <h5 class="fw-bold">{{ title }}</h5>
+        <p class="text-muted small">{{ desc }}</p>
+      </div>
+      {% empty %}
+      <div class="col-lg-3 col-md-6 text-center">
+        <div class="step-number bg-primary text-white mb-3">1</div>
+        <div class="mb-2"><i class="bi bi-person-plus fs-3 text-primary"></i></div>
+        <h5 class="fw-bold">Register</h5>
+        <p class="text-muted small">Create your student or driver account in minutes.</p>
+      </div>
+      <div class="col-lg-3 col-md-6 text-center">
+        <div class="step-number bg-primary text-white mb-3">2</div>
+        <div class="mb-2"><i class="bi bi-signpost fs-3 text-primary"></i></div>
+        <h5 class="fw-bold">Select Route</h5>
+        <p class="text-muted small">Choose your preferred bus route from available options.</p>
+      </div>
+      <div class="col-lg-3 col-md-6 text-center">
+        <div class="step-number bg-primary text-white mb-3">3</div>
+        <div class="mb-2"><i class="bi bi-credit-card fs-3 text-primary"></i></div>
+        <h5 class="fw-bold">Make Payment</h5>
+        <p class="text-muted small">Secure online payment for your bus pass via Razorpay.</p>
+      </div>
+      <div class="col-lg-3 col-md-6 text-center">
+        <div class="step-number bg-primary text-white mb-3">4</div>
+        <div class="mb-2"><i class="bi bi-qr-code fs-3 text-primary"></i></div>
+        <h5 class="fw-bold">Start Riding</h5>
+        <p class="text-muted small">Use your digital QR pass to board the bus every day.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ────────────────────────────────────────────────── -->
+<section style="background:linear-gradient(135deg,#1e3a8a,#2563eb);padding:4rem 0">
+  <div class="container text-center text-white">
+    <h2 class="fw-bold mb-2">Ready to simplify your commute?</h2>
+    <p class="opacity-75 mb-4">Join thousands of students already using CampusBus.</p>
+    {% if not user.is_authenticated %}
+    <a href="{% url 'student_register' %}" class="btn btn-light btn-lg px-5 fw-semibold" style="border-radius:10px;color:#1e3a8a">
+      <i class="bi bi-lightning-charge me-2"></i>Get Started Free
+    </a>
+    {% else %}
+    <a href="{% url 'redirect_after_login' %}" class="btn btn-light btn-lg px-5 fw-semibold" style="border-radius:10px;color:#1e3a8a">
+      <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ── Footer ─────────────────────────────────────────────── -->
+<footer class="bg-dark text-white py-4">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <i class="bi bi-bus-front-fill text-primary"></i>
+          <span class="fw-bold">CampusBus</span>
+        </div>
+        <p class="text-muted small mb-0">Smart college transportation management system.</p>
+      </div>
+      <div class="col-md-6 text-md-end mt-3 mt-md-0">
+        <p class="text-muted small mb-0">&copy; 2026 CampusBus. All rights reserved.</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .hero-section { padding: 5rem 0 4rem; }
+  .card:hover { transform: translateY(-4px); }
+</style>
+{% endblock %}

@@ -1,0 +1,318 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Driver Dashboard — CampusBus{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block body %}
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <img src="https://ui-avatars.com/api/?name={{ request.user.get_full_name|default:request.user.username }}&background=0891b2&color=fff&size=72&rounded=true"
+         class="sidebar-avatar" alt="Avatar">
+    <div class="sidebar-username">{{ request.user.get_full_name|default:request.user.username }}</div>
+    <span class="badge bg-warning text-dark role-badge">Driver</span>
+    {% if driver.license_number %}
+    <div class="text-muted small mt-1">Lic: {{ driver.license_number }}</div>
+    {% endif %}
+  </div>
+  <div class="sidebar-nav">
+    <div class="sidebar-section-label">Main</div>
+    <a class="nav-link active" href="{% url 'driver_dashboard' %}">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a class="nav-link" href="{% url 'scan_qr' %}">
+      <i class="bi bi-qr-code-scan"></i> Scan QR
+    </a>
+    <div class="sidebar-section-label mt-2">Account</div>
+    <a class="nav-link" href="{% url 'complete_profile' %}">
+      <i class="bi bi-person-gear"></i> Edit Profile
+    </a>
+    <a class="nav-link" href="{% url 'logout' %}">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </a>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Driver Dashboard</h1>
+      <p class="page-subtitle">Good day, {{ request.user.first_name|default:request.user.username }}!</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'scan_qr' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-qr-code-scan me-1"></i>Scan QR
+      </a>
+    </div>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#ecfeff">
+          <i class="bi bi-signpost-split" style="color:#0891b2"></i>
+        </div>
+        <div>
+          <div class="stat-label">Assigned Route</div>
+          <div class="stat-value" style="font-size:1.05rem">
+            {% if driver.assigned_route %}{{ driver.assigned_route.route_name }}{% else %}Not Assigned{% endif %}
+          </div>
+          <div class="stat-sub">
+            {% if driver.assigned_route %}{{ driver.assigned_route.start_point }} → {{ driver.assigned_route.end_point }}{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#fefce8">
+          <i class="bi bi-clock" style="color:#d97406"></i>
+        </div>
+        <div>
+          <div class="stat-label">Departure</div>
+          <div class="stat-value" style="font-size:1.05rem">
+            {% if driver.assigned_route %}{{ driver.assigned_route.departure_time }}{% else %}—{% endif %}
+          </div>
+          <div class="stat-sub">Daily schedule</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#f0fdf4">
+          <i class="bi bi-geo-alt-fill" style="color:#16a34a"></i>
+        </div>
+        <div>
+          <div class="stat-label">Location Sharing</div>
+          <div class="stat-value" style="font-size:1.05rem" id="loc-status-text">Off</div>
+          <div class="stat-sub" id="loc-status-sub">Click Start below</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Live Location Sharing -->
+    <div class="col-lg-7">
+      <div class="card mb-4">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-geo-alt me-2 text-danger"></i>Live Location Sharing</span>
+          <span id="sharing-badge" class="badge bg-secondary">Stopped</span>
+        </div>
+        <div class="card-body p-0">
+          <div id="driver-map" style="height:320px;border-radius:0 0 14px 14px"></div>
+        </div>
+        <div class="card-footer bg-white d-flex align-items-center gap-3 flex-wrap">
+          <button id="start-loc" class="btn btn-success px-4 fw-semibold">
+            <i class="bi bi-broadcast me-2"></i>Start Sharing
+          </button>
+          <button id="stop-loc" class="btn btn-danger px-4 fw-semibold d-none">
+            <i class="bi bi-stop-circle me-2"></i>Stop Sharing
+          </button>
+          <span id="loc-coords" class="text-muted small ms-auto"></span>
+        </div>
+      </div>
+
+      <!-- Route Info -->
+      <div class="card">
+        <div class="card-header"><i class="bi bi-map me-2 text-info"></i>Route Information</div>
+        <div class="card-body">
+          {% if driver.assigned_route %}
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="small text-muted">From</div>
+              <div class="fw-semibold">{{ driver.assigned_route.start_point }}</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">To</div>
+              <div class="fw-semibold">{{ driver.assigned_route.end_point }}</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">Departure</div>
+              <div class="fw-semibold">{{ driver.assigned_route.departure_time }}</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">Arrival</div>
+              <div class="fw-semibold">{{ driver.assigned_route.arrival_time }}</div>
+            </div>
+            <div class="col-12">
+              <div class="small text-muted mb-1">Stops</div>
+              <div class="d-flex flex-wrap gap-1">
+                {% for stop in driver.assigned_route.stops.split %}
+                <span class="badge bg-light text-dark border">{{ stop }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div class="empty-state py-3">
+            <i class="bi bi-signpost text-muted"></i>
+            <p class="small">No route assigned yet. Contact admin.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div class="col-lg-5">
+      <!-- Quick Actions -->
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-lightning me-2 text-warning"></i>Quick Actions</div>
+        <div class="card-body d-grid gap-2">
+          <a href="{% url 'scan_qr' %}" class="btn btn-primary py-2">
+            <i class="bi bi-qr-code-scan me-2"></i>Open QR Scanner
+          </a>
+          <a href="{% url 'complete_profile' %}" class="btn btn-outline-secondary py-2">
+            <i class="bi bi-person-gear me-2"></i>Edit Profile
+          </a>
+          <a href="{% url 'logout' %}" class="btn btn-outline-danger py-2">
+            <i class="bi bi-box-arrow-right me-2"></i>Logout
+          </a>
+        </div>
+      </div>
+
+      <!-- Driver Info -->
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-person-badge me-2 text-primary"></i>Driver Info</div>
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <img src="https://ui-avatars.com/api/?name={{ request.user.get_full_name|default:request.user.username }}&background=0891b2&color=fff&size=56&rounded=true"
+                 class="rounded-circle" width="56" height="56" alt="">
+            <div>
+              <div class="fw-semibold">{{ request.user.get_full_name|default:request.user.username }}</div>
+              <div class="text-muted small">{{ request.user.email|default:"No email" }}</div>
+            </div>
+          </div>
+          <hr class="my-2">
+          <div class="row g-2 small">
+            <div class="col-6 text-muted">License</div>
+            <div class="col-6 fw-500">{{ driver.license_number|default:"—" }}</div>
+            <div class="col-6 text-muted">Phone</div>
+            <div class="col-6 fw-500">{{ driver.phone|default:"—" }}</div>
+            <div class="col-6 text-muted">Status</div>
+            <div class="col-6"><span class="badge bg-success-subtle text-success">Active</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Locations -->
+      <div class="card">
+        <div class="card-header"><i class="bi bi-clock-history me-2 text-secondary"></i>Recent Updates</div>
+        <div class="card-body p-0">
+          {% if locations %}
+          <div class="table-responsive">
+            <table class="table table-hover mb-0 small">
+              <thead>
+                <tr><th>Lat</th><th>Lng</th><th>Time</th></tr>
+              </thead>
+              <tbody>
+                {% for loc in locations %}
+                <tr>
+                  <td>{{ loc.latitude }}</td>
+                  <td>{{ loc.longitude }}</td>
+                  <td class="text-muted">{{ loc.timestamp|date:"H:i:s" }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state py-3">
+            <i class="bi bi-geo text-muted"></i>
+            <p class="small">No location updates yet.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // Init map
+  const map = L.map('driver-map').setView([20.5937, 78.9629], 5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(map);
+
+  let marker = null;
+  let watchId = null;
+  let shareInterval = null;
+  const csrfToken = '{{ csrf_token }}';
+
+  function updateMarker(lat, lng) {
+    if (marker) {
+      marker.setLatLng([lat, lng]);
+    } else {
+      marker = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: '',
+          html: '<div style="background:#2563eb;width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center"><i class="bi bi-bus-front-fill" style="color:#fff;font-size:16px"></i></div>',
+          iconSize: [36, 36],
+          iconAnchor: [18, 18]
+        })
+      }).addTo(map).bindPopup('Your current location');
+    }
+    map.setView([lat, lng], 15);
+    document.getElementById('loc-coords').textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    document.getElementById('loc-status-text').textContent = 'Live';
+    document.getElementById('loc-status-sub').textContent = 'Sharing now';
+  }
+
+  function sendLocation(lat, lng) {
+    fetch('{% url "update_location" %}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRFToken': csrfToken
+      },
+      body: `lat=${lat}&lng=${lng}`
+    });
+  }
+
+  document.getElementById('start-loc').addEventListener('click', function () {
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported by your browser.');
+      return;
+    }
+
+    this.classList.add('d-none');
+    document.getElementById('stop-loc').classList.remove('d-none');
+    document.getElementById('sharing-badge').className = 'badge bg-success';
+    document.getElementById('sharing-badge').textContent = 'Live';
+
+    // Watch position continuously
+    watchId = navigator.geolocation.watchPosition(
+      pos => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        updateMarker(lat, lng);
+        sendLocation(lat, lng);
+      },
+      err => console.error('Geolocation error:', err),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+    );
+  });
+
+  document.getElementById('stop-loc').addEventListener('click', function () {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    this.classList.add('d-none');
+    document.getElementById('start-loc').classList.remove('d-none');
+    document.getElementById('sharing-badge').className = 'badge bg-secondary';
+    document.getElementById('sharing-badge').textContent = 'Stopped';
+    document.getElementById('loc-status-text').textContent = 'Off';
+    document.getElementById('loc-status-sub').textContent = 'Click Start below';
+    document.getElementById('loc-coords').textContent = '';
+  });
+</script>
+{% endblock %}

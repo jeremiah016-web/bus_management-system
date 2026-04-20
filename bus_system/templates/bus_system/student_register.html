@@ -1,0 +1,97 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Student Registration — CampusBus{% endblock %}
+
+{% block body %}
+<div class="auth-wrapper">
+  <div class="auth-card auth-card-wide">
+    <div class="auth-header" style="background:linear-gradient(135deg,#065f46,#16a34a)">
+      <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+      <h3 class="fw-bold mb-1">Student Registration</h3>
+      <p class="opacity-75 small mb-0">Register for college bus services</p>
+    </div>
+    <div class="auth-body">
+      {% if form.errors %}
+      <div class="alert alert-danger py-2 small">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Please fix the errors below.
+      </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Username <span class="text-danger">*</span></label>
+            <input type="text" class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                   name="username" value="{{ form.username.value|default:'' }}" placeholder="Choose a username" required>
+            {% if form.username.errors %}<div class="invalid-feedback">{{ form.username.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Student ID <span class="text-danger">*</span></label>
+            <input type="text" class="form-control {% if form.student_id.errors %}is-invalid{% endif %}"
+                   name="student_id" value="{{ form.student_id.value|default:'' }}" placeholder="e.g. CS2024001" required>
+            {% if form.student_id.errors %}<div class="invalid-feedback">{{ form.student_id.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Email</label>
+            <input type="email" class="form-control {% if form.email.errors %}is-invalid{% endif %}"
+                   name="email" value="{{ form.email.value|default:'' }}" placeholder="your@email.com">
+            {% if form.email.errors %}<div class="invalid-feedback">{{ form.email.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Phone</label>
+            <input type="tel" class="form-control {% if form.phone.errors %}is-invalid{% endif %}"
+                   name="phone" value="{{ form.phone.value|default:'' }}" placeholder="10-digit mobile number">
+            {% if form.phone.errors %}<div class="invalid-feedback">{{ form.phone.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Department</label>
+            <input type="text" class="form-control {% if form.department.errors %}is-invalid{% endif %}"
+                   name="department" value="{{ form.department.value|default:'' }}" placeholder="e.g. Computer Science">
+            {% if form.department.errors %}<div class="invalid-feedback">{{ form.department.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Year</label>
+            <select class="form-select {% if form.year.errors %}is-invalid{% endif %}" name="year">
+              <option value="">Select year</option>
+              {% for val, label in form.year.field.choices %}
+              <option value="{{ val }}" {% if form.year.value == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            {% if form.year.errors %}<div class="invalid-feedback">{{ form.year.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-500 small">Address</label>
+            <textarea class="form-control {% if form.address.errors %}is-invalid{% endif %}"
+                      name="address" rows="2" placeholder="Your home address">{{ form.address.value|default:'' }}</textarea>
+            {% if form.address.errors %}<div class="invalid-feedback">{{ form.address.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Password <span class="text-danger">*</span></label>
+            <input type="password" class="form-control {% if form.password1.errors %}is-invalid{% endif %}"
+                   name="password1" placeholder="Min. 8 characters" required>
+            {% if form.password1.errors %}<div class="invalid-feedback">{{ form.password1.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Confirm Password <span class="text-danger">*</span></label>
+            <input type="password" class="form-control {% if form.password2.errors %}is-invalid{% endif %}"
+                   name="password2" placeholder="Repeat password" required>
+            {% if form.password2.errors %}<div class="invalid-feedback">{{ form.password2.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn w-100 py-2 fw-semibold mt-4 text-white"
+                style="background:linear-gradient(135deg,#065f46,#16a34a);border-radius:10px">
+          <i class="bi bi-person-check me-2"></i>Create Student Account
+        </button>
+      </form>
+
+      <p class="text-center text-muted small mt-3 mb-0">
+        Already have an account? <a href="{% url 'login' %}" class="text-primary fw-500">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

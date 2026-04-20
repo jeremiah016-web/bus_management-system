@@ -1,0 +1,200 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard — CampusBus{% endblock %}
+
+{% block body %}
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <img src="https://ui-avatars.com/api/?name={{ request.user.get_full_name|default:request.user.username }}&background=dc2626&color=fff&size=72&rounded=true"
+         class="sidebar-avatar" alt="Avatar">
+    <div class="sidebar-username">{{ request.user.get_full_name|default:request.user.username }}</div>
+    <span class="badge bg-danger role-badge">Administrator</span>
+  </div>
+  <div class="sidebar-nav">
+    <div class="sidebar-section-label">Management</div>
+    <a class="nav-link active" href="{% url 'admin_dashboard' %}">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a class="nav-link" href="{% url 'send_notification' %}">
+      <i class="bi bi-megaphone"></i> Send Notification
+    </a>
+    <a class="nav-link" href="{% url 'notification_history' %}">
+      <i class="bi bi-clock-history"></i> Notification History
+    </a>
+    <div class="sidebar-section-label mt-2">System</div>
+    <a class="nav-link" href="/admin/">
+      <i class="bi bi-gear"></i> Django Admin
+    </a>
+    <a class="nav-link" href="{% url 'logout' %}">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </a>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Admin Dashboard</h1>
+      <p class="page-subtitle">System overview and management</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'send_notification' %}" class="btn btn-danger btn-sm">
+        <i class="bi bi-megaphone me-1"></i>Send Alert
+      </a>
+      <a href="/admin/" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-gear me-1"></i>Django Admin
+      </a>
+    </div>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#eff6ff">
+          <i class="bi bi-people-fill" style="color:#2563eb"></i>
+        </div>
+        <div>
+          <div class="stat-label">Total Students</div>
+          <div class="stat-value">{{ total_students }}</div>
+          <div class="stat-sub">Registered</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#f0fdf4">
+          <i class="bi bi-person-badge-fill" style="color:#16a34a"></i>
+        </div>
+        <div>
+          <div class="stat-label">Active Drivers</div>
+          <div class="stat-value">{{ active_drivers }}</div>
+          <div class="stat-sub">On duty</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#ecfeff">
+          <i class="bi bi-signpost-split-fill" style="color:#0891b2"></i>
+        </div>
+        <div>
+          <div class="stat-label">Active Routes</div>
+          <div class="stat-value">{{ active_routes|default:"—" }}</div>
+          <div class="stat-sub">Running today</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#fefce8">
+          <i class="bi bi-credit-card-fill" style="color:#d97406"></i>
+        </div>
+        <div>
+          <div class="stat-label">Recent Payments</div>
+          <div class="stat-value">{{ recent_payments|length }}</div>
+          <div class="stat-sub">Last 5 transactions</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Recent Payments Table -->
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-receipt me-2 text-primary"></i>Recent Payments</span>
+          <a href="/admin/bus_system/payment/" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+        <div class="card-body p-0">
+          {% if recent_payments %}
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Amount</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for payment in recent_payments %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <img src="https://ui-avatars.com/api/?name={{ payment.student.user.username }}&size=28&rounded=true&background=e0e7ff&color=4f46e5"
+                           width="28" height="28" class="rounded-circle" alt="">
+                      <span class="fw-500">{{ payment.student.user.get_full_name|default:payment.student.user.username }}</span>
+                    </div>
+                  </td>
+                  <td class="fw-semibold text-success">₹{{ payment.amount }}</td>
+                  <td class="text-muted small">{{ payment.payment_date|date:"d M Y" }}</td>
+                  <td>
+                    {% if payment.status %}
+                    <span class="badge bg-success-subtle text-success">Completed</span>
+                    {% else %}
+                    <span class="badge bg-warning-subtle text-warning">Pending</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state py-4">
+            <i class="bi bi-receipt text-muted"></i>
+            <p class="small">No payments recorded yet.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-lg-4">
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-lightning me-2 text-warning"></i>Quick Actions</div>
+        <div class="card-body d-grid gap-2">
+          <a href="{% url 'send_notification' %}" class="btn btn-danger py-2">
+            <i class="bi bi-megaphone me-2"></i>Send Notification
+          </a>
+          <a href="{% url 'notification_history' %}" class="btn btn-outline-secondary py-2">
+            <i class="bi bi-clock-history me-2"></i>Notification History
+          </a>
+          <a href="/admin/bus_system/busroute/add/" class="btn btn-outline-info py-2">
+            <i class="bi bi-signpost me-2"></i>Add Bus Route
+          </a>
+          <a href="/admin/bus_system/user/" class="btn btn-outline-primary py-2">
+            <i class="bi bi-people me-2"></i>Manage Users
+          </a>
+        </div>
+      </div>
+
+      <!-- System Status -->
+      <div class="card">
+        <div class="card-header"><i class="bi bi-activity me-2 text-success"></i>System Status</div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <span class="small">Database</span>
+            <span class="badge bg-success-subtle text-success"><i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>Online</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <span class="small">Payment Gateway</span>
+            <span class="badge bg-success-subtle text-success"><i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>Active</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-2">
+            <span class="small">Notifications</span>
+            <span class="badge bg-success-subtle text-success"><i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>Running</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

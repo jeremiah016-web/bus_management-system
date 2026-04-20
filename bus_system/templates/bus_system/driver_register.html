@@ -1,0 +1,74 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Driver Registration — CampusBus{% endblock %}
+
+{% block body %}
+<div class="auth-wrapper">
+  <div class="auth-card auth-card-wide">
+    <div class="auth-header" style="background:linear-gradient(135deg,#1e40af,#0891b2)">
+      <div class="brand-icon"><i class="bi bi-truck-front-fill"></i></div>
+      <h3 class="fw-bold mb-1">Driver Registration</h3>
+      <p class="opacity-75 small mb-0">Join the CampusBus driver team</p>
+    </div>
+    <div class="auth-body">
+      {% if form.errors %}
+      <div class="alert alert-danger py-2 small">
+        <i class="bi bi-exclamation-triangle me-1"></i>Please fix the errors below.
+      </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Username <span class="text-danger">*</span></label>
+            <input type="text" class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                   name="username" value="{{ form.username.value|default:'' }}" placeholder="Choose a username" required>
+            {% if form.username.errors %}<div class="invalid-feedback">{{ form.username.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Email</label>
+            <input type="email" class="form-control {% if form.email.errors %}is-invalid{% endif %}"
+                   name="email" value="{{ form.email.value|default:'' }}" placeholder="your@email.com">
+            {% if form.email.errors %}<div class="invalid-feedback">{{ form.email.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">License Number <span class="text-danger">*</span></label>
+            <input type="text" class="form-control {% if form.license_number.errors %}is-invalid{% endif %}"
+                   name="license_number" value="{{ form.license_number.value|default:'' }}" placeholder="e.g. DL1234567890" required>
+            {% if form.license_number.errors %}<div class="invalid-feedback">{{ form.license_number.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Phone <span class="text-danger">*</span></label>
+            <input type="tel" class="form-control {% if form.phone.errors %}is-invalid{% endif %}"
+                   name="phone" value="{{ form.phone.value|default:'' }}" placeholder="10-digit mobile number" required>
+            {% if form.phone.errors %}<div class="invalid-feedback">{{ form.phone.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Password <span class="text-danger">*</span></label>
+            <input type="password" class="form-control {% if form.password1.errors %}is-invalid{% endif %}"
+                   name="password1" placeholder="Min. 8 characters" required>
+            {% if form.password1.errors %}<div class="invalid-feedback">{{ form.password1.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-500 small">Confirm Password <span class="text-danger">*</span></label>
+            <input type="password" class="form-control {% if form.password2.errors %}is-invalid{% endif %}"
+                   name="password2" placeholder="Repeat password" required>
+            {% if form.password2.errors %}<div class="invalid-feedback">{{ form.password2.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn w-100 py-2 fw-semibold mt-4 text-white"
+                style="background:linear-gradient(135deg,#1e40af,#0891b2);border-radius:10px">
+          <i class="bi bi-person-check me-2"></i>Create Driver Account
+        </button>
+      </form>
+
+      <p class="text-center text-muted small mt-3 mb-0">
+        Already have an account? <a href="{% url 'login' %}" class="text-primary fw-500">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

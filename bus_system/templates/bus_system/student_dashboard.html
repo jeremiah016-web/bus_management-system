@@ -1,0 +1,254 @@
+{% extends 'bus_system/base.html' %}
+{% load static %}
+
+{% block title %}Student Dashboard — CampusBus{% endblock %}
+
+{% block body %}
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <img src="https://ui-avatars.com/api/?name={{ request.user.get_full_name|default:request.user.username }}&background=2563eb&color=fff&size=72&rounded=true"
+         class="sidebar-avatar" alt="Avatar">
+    <div class="sidebar-username">{{ request.user.get_full_name|default:request.user.username }}</div>
+    <span class="badge bg-success role-badge">Student</span>
+    {% if student.student_id %}
+    <div class="text-muted small mt-1">ID: {{ student.student_id }}</div>
+    {% endif %}
+  </div>
+  <div class="sidebar-nav">
+    <div class="sidebar-section-label">Main</div>
+    <a class="nav-link active" href="{% url 'student_dashboard' %}">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a class="nav-link" href="{% url 'select_route' %}">
+      <i class="bi bi-signpost-split"></i> Select Route
+    </a>
+    <a class="nav-link" href="{% url 'tracking' %}">
+      <i class="bi bi-geo-alt"></i> Track My Bus
+    </a>
+    <a class="nav-link" href="{% url 'initiate_payment' %}">
+      <i class="bi bi-credit-card"></i> Make Payment
+    </a>
+    <div class="sidebar-section-label mt-2">Account</div>
+    <a class="nav-link" href="{% url 'complete_profile' %}">
+      <i class="bi bi-person-gear"></i> Edit Profile
+    </a>
+    <a class="nav-link text-danger-emphasis" href="{% url 'logout' %}">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </a>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Student Dashboard</h1>
+      <p class="page-subtitle">Welcome back, {{ request.user.first_name|default:request.user.username }}!</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-secondary btn-sm d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#eff6ff">
+          <i class="bi bi-signpost-split" style="color:#2563eb"></i>
+        </div>
+        <div>
+          <div class="stat-label">Bus Route</div>
+          <div class="stat-value" style="font-size:1.1rem">
+            {% if student.selected_route %}{{ student.selected_route.route_name }}{% else %}Not Selected{% endif %}
+          </div>
+          <div class="stat-sub">
+            {% if student.selected_route %}{{ student.selected_route.start_point }} → {{ student.selected_route.end_point }}{% else %}<a href="{% url 'select_route' %}">Select now</a>{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:{% if student.payment_status %}#f0fdf4{% else %}#fef2f2{% endif %}">
+          <i class="bi bi-{% if student.payment_status %}check-circle-fill{% else %}exclamation-circle{% endif %}"
+             style="color:{% if student.payment_status %}#16a34a{% else %}#dc2626{% endif %}"></i>
+        </div>
+        <div>
+          <div class="stat-label">Payment</div>
+          <div class="stat-value" style="font-size:1.1rem;color:{% if student.payment_status %}#16a34a{% else %}#dc2626{% endif %}">
+            {% if student.payment_status %}Paid{% else %}Pending{% endif %}
+          </div>
+          <div class="stat-sub">
+            {% if not student.payment_status %}<a href="{% url 'initiate_payment' %}">Pay now →</a>{% else %}Bus pass active{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#fefce8">
+          <i class="bi bi-alarm" style="color:#d97406"></i>
+        </div>
+        <div>
+          <div class="stat-label">Departure</div>
+          <div class="stat-value" style="font-size:1.1rem">
+            {% if student.selected_route %}{{ student.selected_route.departure_time }}{% else %}—{% endif %}
+          </div>
+          <div class="stat-sub">Daily schedule</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card bg-white">
+        <div class="stat-icon" style="background:#f5f3ff">
+          <i class="bi bi-building" style="color:#7c3aed"></i>
+        </div>
+        <div>
+          <div class="stat-label">Department</div>
+          <div class="stat-value" style="font-size:1.1rem">{{ student.department|default:"Not set" }}</div>
+          <div class="stat-sub">Year {{ student.year|default:"—" }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- QR Pass -->
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-qr-code me-2 text-primary"></i>Digital Bus Pass</span>
+          {% if student.payment_status %}
+          <span class="badge bg-success-subtle text-success">Active</span>
+          {% else %}
+          <span class="badge bg-danger-subtle text-danger">Inactive</span>
+          {% endif %}
+        </div>
+        <div class="card-body text-center p-4">
+          {% if student.payment_status and student.qr_code %}
+          <div class="qr-pass-card mb-3">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <div class="text-start">
+                <div class="fw-bold">{{ request.user.get_full_name|default:request.user.username }}</div>
+                <div class="opacity-75 small">{{ student.student_id }}</div>
+              </div>
+              <span class="badge bg-white text-primary fw-semibold">VALID</span>
+            </div>
+            <img src="{{ student.qr_code.url }}" alt="QR Code"
+                 class="bg-white p-2 rounded" style="width:150px;height:150px;object-fit:contain">
+            <div class="mt-3 small opacity-75">
+              {% if student.selected_route %}{{ student.selected_route.route_name }}{% endif %}
+            </div>
+          </div>
+          <p class="text-muted small mb-2">Show this QR code to the driver when boarding.</p>
+          <a href="{% url 'generate_qr' %}" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-arrow-clockwise me-1"></i>Regenerate QR
+          </a>
+          {% elif student.payment_status %}
+          <div class="empty-state">
+            <i class="bi bi-qr-code text-muted"></i>
+            <p class="small mb-3">Payment confirmed. Generate your QR pass now.</p>
+            <a href="{% url 'generate_qr' %}" class="btn btn-primary btn-sm">
+              <i class="bi bi-qr-code me-1"></i>Generate QR Code
+            </a>
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <i class="bi bi-lock text-muted"></i>
+            <p>Complete payment to unlock your digital bus pass.</p>
+            <a href="{% url 'initiate_payment' %}" class="btn btn-primary btn-sm">
+              <i class="bi bi-credit-card me-1"></i>Pay Now
+            </a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Route Info + Notifications -->
+    <div class="col-lg-7">
+      <!-- Route Details -->
+      <div class="card mb-4">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-map me-2 text-success"></i>Route Details</span>
+          <a href="{% url 'select_route' %}" class="btn btn-sm btn-outline-primary">Change</a>
+        </div>
+        <div class="card-body">
+          {% if student.selected_route %}
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="small text-muted">From</div>
+              <div class="fw-semibold">{{ student.selected_route.start_point }}</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">To</div>
+              <div class="fw-semibold">{{ student.selected_route.end_point }}</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">Departure</div>
+              <div class="fw-semibold">{{ student.selected_route.departure_time }}</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">Arrival</div>
+              <div class="fw-semibold">{{ student.selected_route.arrival_time }}</div>
+            </div>
+            <div class="col-12">
+              <div class="small text-muted mb-1">Stops</div>
+              <div class="d-flex flex-wrap gap-1">
+                {% for stop in student.selected_route.stops.split %}
+                <span class="badge bg-light text-dark border">{{ stop }}</span>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">Fare</div>
+              <div class="fw-semibold text-success">₹{{ student.selected_route.fare }}</div>
+            </div>
+          </div>
+          {% else %}
+          <div class="empty-state py-3">
+            <i class="bi bi-signpost text-muted"></i>
+            <p class="small">No route selected yet.</p>
+            <a href="{% url 'select_route' %}" class="btn btn-success btn-sm">Select a Route</a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card">
+        <div class="card-header"><i class="bi bi-lightning me-2 text-warning"></i>Quick Actions</div>
+        <div class="card-body">
+          <div class="row g-2">
+            <div class="col-6">
+              <a href="{% url 'select_route' %}" class="btn btn-outline-primary w-100">
+                <i class="bi bi-signpost me-1"></i>Routes
+              </a>
+            </div>
+            <div class="col-6">
+              <a href="{% url 'tracking' %}" class="btn btn-outline-success w-100">
+                <i class="bi bi-geo-alt me-1"></i>Track Bus
+              </a>
+            </div>
+            <div class="col-6">
+              <a href="{% url 'initiate_payment' %}" class="btn btn-outline-warning w-100">
+                <i class="bi bi-credit-card me-1"></i>Payment
+              </a>
+            </div>
+            <div class="col-6">
+              <a href="{% url 'complete_profile' %}" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-person-gear me-1"></i>Profile
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

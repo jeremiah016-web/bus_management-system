@@ -1,0 +1,21 @@
+/* QR Scanner Styles */
+#scanner-container {
+    position: relative;
+    margin: 0 auto;
+    max-width: 500px;
+}
+
+#qr-video {
+    border-radius: 8px;
+}
+
+/* Payment Styles */
+.razorpay-payment-button {
+    display: none;
+}
+
+/* Dashboard Cards */
+.card-hover:hover {
+    transform: translateY(-5px);
+    transition: all 0.3s ease;
+}
